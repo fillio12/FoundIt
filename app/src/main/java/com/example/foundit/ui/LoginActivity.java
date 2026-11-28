@@ -18,7 +18,7 @@ public class LoginActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         SharedPreferences prefs = getSharedPreferences("session", MODE_PRIVATE);
-        if (prefs.getString("email", null) != null) {   // veke najaven
+        if (prefs.getString("email", null) != null) {
             startActivity(new Intent(this, MainActivity.class));
             finish();
             return;

@@ -13,7 +13,7 @@ import java.util.List;
 
 public class DatabaseHelper extends SQLiteOpenHelper {
     private static final String DB_NAME = "foundit.db";
-    private static final int DB_VERSION = 1;
+    private static final int DB_VERSION = 2;
 
     public DatabaseHelper(Context context) {
         super(context, DB_NAME, null, DB_VERSION);
@@ -26,9 +26,9 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         db.execSQL("CREATE TABLE items (id INTEGER PRIMARY KEY AUTOINCREMENT, " +
                 "name TEXT, description TEXT, category TEXT, date TEXT, location TEXT, " +
                 "latitude REAL, longitude REAL, type TEXT, photo TEXT)");
-        seed(db, "Crn ranec", "Crn ranec so mal crven logo", "Torbi", "2026-11-20", "FEIT Campus", "FOUND");
+        seed(db, "Crn ranec", "Crn ranec so malo crveno logo", "Torbi", "2026-11-20", "FEIT Campus", "FOUND");
         seed(db, "Ray-Ban ocila", "Crni sonchevi ocila", "Aksesoari", "2026-11-19", "Gradski park", "LOST");
-        seed(db, "Shishe za voda", "Sina metalna shishe", "Drugo", "2026-11-18", "FEIT Campus", "FOUND");
+        seed(db, "Shishe za voda", "Sino metalno shishe", "Drugo", "2026-11-18", "FEIT Campus", "FOUND");
     }
 
     private void seed(SQLiteDatabase db, String name, String desc, String cat,
@@ -53,13 +53,12 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         onCreate(db);
     }
 
-    // ---------- USERS ----------
     public boolean registerUser(String name, String email, String password) {
         ContentValues cv = new ContentValues();
         cv.put("name", name);
         cv.put("email", email);
         cv.put("password", password);
-        return getWritableDatabase().insert("users", null, cv) != -1; // -1 = email veke postoi
+        return getWritableDatabase().insert("users", null, cv) != -1;
     }
 
     public boolean checkUser(String email, String password) {
@@ -70,8 +69,7 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         return ok;
     }
 
-    // ---------- ITEMS ----------
-    // type == null -> site predmeti
+
     public List<Item> getItems(String type) {
         List<Item> list = new ArrayList<>();
         SQLiteDatabase db = getReadableDatabase();
@@ -103,5 +101,32 @@ public class DatabaseHelper extends SQLiteOpenHelper {
                 c.getDouble(c.getColumnIndexOrThrow("longitude")),
                 c.getString(c.getColumnIndexOrThrow("type")),
                 c.getString(c.getColumnIndexOrThrow("photo")));
+    }
+    private ContentValues toValues(Item i) {
+        ContentValues cv = new ContentValues();
+        cv.put("name", i.getName());
+        cv.put("description", i.getDescription());
+        cv.put("category", i.getCategory());
+        cv.put("date", i.getDate());
+        cv.put("location", i.getLocation());
+        cv.put("latitude", i.getLatitude());
+        cv.put("longitude", i.getLongitude());
+        cv.put("type", i.getType());
+        cv.put("photo", i.getPhoto());
+        return cv;
+    }
+
+    public long insertItem(Item item) {
+        return getWritableDatabase().insert("items", null, toValues(item));
+    }
+
+    public boolean updateItem(Item item) {
+        return getWritableDatabase().update("items", toValues(item),
+                "id=?", new String[]{String.valueOf(item.getId())}) > 0;
+    }
+
+    public boolean deleteItem(int id) {
+        return getWritableDatabase().delete("items",
+                "id=?", new String[]{String.valueOf(id)}) > 0;
     }
 }

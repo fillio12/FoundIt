@@ -18,7 +18,7 @@ import com.example.foundit.databinding.FragmentItemsBinding;
 import java.util.ArrayList;
 
 public abstract class BaseItemsFragment extends Fragment {
-    protected abstract String getItemType();   // "LOST", "FOUND" ili null (site)
+    protected abstract String getItemType();
 
     private FragmentItemsBinding binding;
     private DatabaseHelper db;
@@ -48,7 +48,7 @@ public abstract class BaseItemsFragment extends Fragment {
     @Override
     public void onResume() {
         super.onResume();
-        adapter.setItems(db.getItems(getItemType()));   // osvezhi ja listata
+        adapter.setItems(db.getItems(getItemType()));
     }
 
     @Override

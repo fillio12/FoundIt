@@ -24,7 +24,7 @@ public class RegisterActivity extends AppCompatActivity {
                 Toast.makeText(this, "Popolnete gi polinjata (lozinka min 4 znaci)", Toast.LENGTH_SHORT).show();
             } else if (db.registerUser(name, email, pass)) {
                 Toast.makeText(this, "Uspeshna registracija", Toast.LENGTH_SHORT).show();
-                finish();   // se vrakja na Login
+                finish();
             } else {
                 Toast.makeText(this, "Emailot veke postoi", Toast.LENGTH_SHORT).show();
             }

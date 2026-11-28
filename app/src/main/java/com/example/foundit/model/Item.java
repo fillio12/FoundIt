@@ -27,6 +27,6 @@ public class Item {
     public String getLocation() { return location; }
     public double getLatitude() { return latitude; }
     public double getLongitude() { return longitude; }
-    public String getType() { return type; }   // "LOST" ili "FOUND"
+    public String getType() { return type; }
     public String getPhoto() { return photo; }
 }

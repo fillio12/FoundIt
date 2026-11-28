@@ -26,7 +26,7 @@ public class ProfileActivity extends AppCompatActivity {
         binding.tvEmail.setText("Najaven kako: " + email);
 
         binding.btnLogout.setOnClickListener(v -> {
-            prefs.edit().clear().apply();   // ja brishe sesijata
+            prefs.edit().clear().apply();
             Intent i = new Intent(this, LoginActivity.class);
             i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
             startActivity(i);
