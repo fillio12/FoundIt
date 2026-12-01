@@ -3,6 +3,7 @@ package com.example.foundit.ui;
 import android.Manifest;
 import android.annotation.SuppressLint;
 import android.app.DatePickerDialog;
+import android.content.Intent;
 import android.os.Bundle;
 import android.widget.ArrayAdapter;
 import android.widget.Toast;
@@ -30,10 +31,10 @@ public class AddItemActivity extends AppCompatActivity {
     private DatabaseHelper db;
     private FusedLocationProviderClient fused;
     private double lat = 0, lng = 0;
-    private int editId = -1;
+    private int editId = -1;          // -1 = nov predmet, inaku izmena
     private String photo = "";
 
-
+    // Baranje dozvola za lokacija
     private final ActivityResultLauncher<String[]> permLauncher =
             registerForActivityResult(new ActivityResultContracts.RequestMultiplePermissions(),
                     result -> {
@@ -42,6 +43,20 @@ public class AddItemActivity extends AppCompatActivity {
                                         || Boolean.TRUE.equals(result.get(Manifest.permission.ACCESS_COARSE_LOCATION));
                         if (granted) fetchLocation();
                         else Toast.makeText(this, "Dozvolata za lokacija e odbiena", Toast.LENGTH_SHORT).show();
+                    });
+
+    // Rezultat od izbor na lokacija na mapa
+    private final ActivityResultLauncher<Intent> pickLauncher =
+            registerForActivityResult(new ActivityResultContracts.StartActivityForResult(),
+                    result -> {
+                        if (result.getResultCode() == RESULT_OK && result.getData() != null) {
+                            lat = result.getData().getDoubleExtra("lat", 0);
+                            lng = result.getData().getDoubleExtra("lng", 0);
+                            showCoords();
+                            if (binding.etLocation.getText().toString().trim().isEmpty()) {
+                                binding.etLocation.setText(String.format(Locale.US, "%.5f, %.5f", lat, lng));
+                            }
+                        }
                     });
 
     @Override
@@ -61,6 +76,13 @@ public class AddItemActivity extends AppCompatActivity {
         binding.etDate.setOnClickListener(v -> showDatePicker());
         binding.btnLocation.setOnClickListener(v -> requestLocation());
         binding.btnSave.setOnClickListener(v -> save());
+
+        binding.btnPickOnMap.setOnClickListener(v -> {
+            Intent i = new Intent(this, PickLocationActivity.class);
+            i.putExtra("lat", lat);
+            i.putExtra("lng", lng);
+            pickLauncher.launch(i);
+        });
 
         editId = getIntent().getIntExtra("item_id", -1);
         if (editId != -1) loadForEdit();
@@ -92,14 +114,14 @@ public class AddItemActivity extends AppCompatActivity {
                 c.get(Calendar.YEAR), c.get(Calendar.MONTH), c.get(Calendar.DAY_OF_MONTH)).show();
     }
 
-
+    // ---------- LOKACIJA ----------
     private void requestLocation() {
         permLauncher.launch(new String[]{
                 Manifest.permission.ACCESS_FINE_LOCATION,
                 Manifest.permission.ACCESS_COARSE_LOCATION});
     }
 
-    @SuppressLint("MissingPermission")
+    @SuppressLint("MissingPermission")   // dozvolata e veke odobrena pred da stigneme tuka
     private void fetchLocation() {
         Toast.makeText(this, "Se bara lokacija...", Toast.LENGTH_SHORT).show();
         fused.getCurrentLocation(Priority.PRIORITY_HIGH_ACCURACY,
@@ -126,7 +148,7 @@ public class AddItemActivity extends AppCompatActivity {
                 : String.format(Locale.US, "Koordinati: %.5f, %.5f", lat, lng));
     }
 
-
+    // ---------- ZACHUVAJ (CREATE / UPDATE) ----------
     private void save() {
         String name = binding.etName.getText().toString().trim();
         String desc = binding.etDescription.getText().toString().trim();
@@ -146,7 +168,7 @@ public class AddItemActivity extends AppCompatActivity {
         boolean ok = (editId == -1) ? db.insertItem(item) != -1 : db.updateItem(item);
         if (ok) {
             Toast.makeText(this, "Zachuvano", Toast.LENGTH_SHORT).show();
-            finish();
+            finish();     // se vrakja; listata se osvezhuva vo onResume
         } else {
             Toast.makeText(this, "Greshka pri zachuvuvanje", Toast.LENGTH_SHORT).show();
         }
