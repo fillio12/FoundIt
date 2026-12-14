@@ -144,7 +144,6 @@ public class AddItemActivity extends AppCompatActivity {
             return;
         }
         ownerEmail = item.getOwnerEmail();
-        // statusot se prikazhuva vo izborot Izgubeno / Pronajdeno
         binding.rbFound.setChecked(item.isReturned());
         binding.rbLost.setChecked(!item.isReturned());
 
@@ -211,7 +210,6 @@ public class AddItemActivity extends AppCompatActivity {
         String loc = binding.etLocation.getText().toString().trim();
         String contact = Validators.normalizePhone(binding.etContact.getText().toString());
         String category = (String) binding.spCategory.getSelectedItem();
-        // statusot go bira korisnikot: Izgubeno (ACTIVE) ili Pronajdeno (RETURNED)
         String status = binding.rbFound.isChecked() ? Item.STATUS_RETURNED : Item.STATUS_ACTIVE;
 
         if (name.isEmpty() || date.isEmpty() || loc.isEmpty()) {
