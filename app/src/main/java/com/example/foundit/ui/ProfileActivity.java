@@ -4,10 +4,10 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.os.Bundle;
 
+import com.example.foundit.database.DatabaseHelper;
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.example.foundit.databinding.ActivityProfileBinding;
-
 public class ProfileActivity extends AppCompatActivity {
 
     @Override
@@ -23,7 +23,11 @@ public class ProfileActivity extends AppCompatActivity {
 
         SharedPreferences prefs = getSharedPreferences("session", MODE_PRIVATE);
         String email = prefs.getString("email", "");
-        binding.tvEmail.setText("Najaven kako: " + email);
+        DatabaseHelper db = new DatabaseHelper(this);
+
+        binding.tvName.setText(db.getUserName(email));
+        binding.tvEmail.setText("Email: " + email);
+        binding.tvPhone.setText("Telefon: " + db.getUserPhone(email));
 
         binding.btnLogout.setOnClickListener(v -> {
             prefs.edit().clear().apply();

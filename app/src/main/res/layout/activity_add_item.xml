@@ -3,13 +3,14 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:orientation="vertical">
+    android:orientation="vertical"
+    android:fitsSystemWindows="true">
 
     <com.google.android.material.appbar.MaterialToolbar
         android:id="@+id/toolbar"
         android:layout_width="match_parent"
         android:layout_height="?attr/actionBarSize"
-        app:title="Dodadi predmet"/>
+        app:title="Nov oglas"/>
 
     <ScrollView
         android:layout_width="match_parent"
@@ -21,17 +22,24 @@
             android:orientation="vertical"
             android:padding="16dp">
 
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Status"/>
+
             <RadioGroup
-                android:id="@+id/rgType"
+                android:id="@+id/rgStatus"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="horizontal">
+
                 <RadioButton
                     android:id="@+id/rbLost"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:checked="true"
                     android:text="Izgubeno"/>
+
                 <RadioButton
                     android:id="@+id/rbFound"
                     android:layout_width="wrap_content"
@@ -39,6 +47,20 @@
                     android:layout_marginStart="24dp"
                     android:text="Pronajdeno"/>
             </RadioGroup>
+
+            <ImageView
+                android:id="@+id/ivPreview"
+                android:layout_width="match_parent"
+                android:layout_height="180dp"
+                android:scaleType="centerCrop"
+                android:visibility="gone"
+                android:contentDescription="Slika"/>
+
+            <Button
+                android:id="@+id/btnPhoto"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Dodadi slika"/>
 
             <EditText
                 android:id="@+id/etName"
@@ -75,6 +97,13 @@
                 android:inputType="none"/>
 
             <EditText
+                android:id="@+id/etContact"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:hint="Kontakt telefon (pr. 070123456)"
+                android:inputType="phone"/>
+
+            <EditText
                 android:id="@+id/etLocation"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -86,6 +115,12 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="Koristi tekovna lokacija"/>
+
+            <Button
+                android:id="@+id/btnPickOnMap"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Izberi na mapa"/>
 
             <TextView
                 android:id="@+id/tvCoords"
@@ -99,11 +134,6 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="24dp"
                 android:text="Zachuvaj"/>
-            <Button
-                android:id="@+id/btnPickOnMap"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="Izberi na mapa"/>
         </LinearLayout>
     </ScrollView>
 </LinearLayout>

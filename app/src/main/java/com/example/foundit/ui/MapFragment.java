@@ -25,9 +25,6 @@ import org.osmdroid.views.MapView;
 import org.osmdroid.views.overlay.Marker;
 import org.osmdroid.views.overlay.infowindow.InfoWindow;
 
-import org.osmdroid.tileprovider.tilesource.OnlineTileSourceBase;
-import org.osmdroid.util.MapTileIndex;
-
 import java.util.ArrayList;
 import java.util.List;
 
@@ -40,11 +37,10 @@ public class MapFragment extends Fragment {
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container,
                              @Nullable Bundle savedInstanceState) {
-
         Context ctx = requireContext().getApplicationContext();
         Configuration.getInstance().load(ctx,
                 ctx.getSharedPreferences("osmdroid", Context.MODE_PRIVATE));
-        Configuration.getInstance().setUserAgentValue("FoundItStudentApp/1.0 (fillio12)");
+        Configuration.getInstance().setUserAgentValue("FoundItStudentApp/1.0");
         return inflater.inflate(R.layout.fragment_map, container, false);
     }
 
@@ -87,19 +83,18 @@ public class MapFragment extends Fragment {
         List<GeoPoint> points = new ArrayList<>();
 
         for (Item item : db.getItems(null)) {
-            if (item.getLatitude() == 0 && item.getLongitude() == 0) continue; // nema koordinati
+            if (item.getLatitude() == 0 && item.getLongitude() == 0) continue;
 
             GeoPoint pos = new GeoPoint(item.getLatitude(), item.getLongitude());
-            boolean lost = "LOST".equals(item.getType());
             final int itemId = item.getId();
 
             Marker marker = new Marker(mapView);
             marker.setPosition(pos);
             marker.setTitle(item.getName());
-            marker.setSnippet((lost ? "Izgubeno" : "Pronajdeno") + " - " + item.getLocation());
+            marker.setSnippet(item.getStatusLabel() + " - " + item.getLocation());
             marker.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER);
-            marker.setIcon(circle(lost ? Color.RED : Color.BLUE));
-
+            int color = item.isReturned() ? Color.rgb(46, 125, 50) : Color.RED;
+            marker.setIcon(circle(color));
 
             marker.setOnMarkerClickListener((m, mv) -> {
                 if (m.isInfoWindowShown()) {
@@ -130,7 +125,6 @@ public class MapFragment extends Fragment {
         mapView.invalidate();
     }
 
-
     private GradientDrawable circle(int color) {
         GradientDrawable d = new GradientDrawable();
         d.setShape(GradientDrawable.OVAL);
@@ -139,20 +133,4 @@ public class MapFragment extends Fragment {
         d.setSize(100, 100);
         return d;
     }
-
-    private static final OnlineTileSourceBase CARTO = new OnlineTileSourceBase(
-            "CartoVoyager", 0, 19, 256, ".png",
-            new String[]{
-                    "https://a.basemaps.cartocdn.com/rastertiles/voyager/",
-                    "https://b.basemaps.cartocdn.com/rastertiles/voyager/",
-                    "https://c.basemaps.cartocdn.com/rastertiles/voyager/"}) {
-        @Override
-        public String getTileURLString(long pMapTileIndex) {
-            return getBaseUrl()
-                    + MapTileIndex.getZoom(pMapTileIndex) + "/"
-                    + MapTileIndex.getX(pMapTileIndex) + "/"
-                    + MapTileIndex.getY(pMapTileIndex)
-                    + mImageFilenameEnding;
-        }
-    };
 }

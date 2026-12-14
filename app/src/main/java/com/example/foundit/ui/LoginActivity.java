@@ -10,6 +10,7 @@ import androidx.appcompat.app.AppCompatActivity;
 import com.example.foundit.MainActivity;
 import com.example.foundit.database.DatabaseHelper;
 import com.example.foundit.databinding.ActivityLoginBinding;
+import com.example.foundit.util.Validators;
 
 public class LoginActivity extends AppCompatActivity {
     private ActivityLoginBinding binding;
@@ -28,10 +29,12 @@ public class LoginActivity extends AppCompatActivity {
         DatabaseHelper db = new DatabaseHelper(this);
 
         binding.btnLogin.setOnClickListener(v -> {
-            String email = binding.etEmail.getText().toString().trim();
+            String email = Validators.normalizeEmail(binding.etEmail.getText().toString());
             String pass = binding.etPassword.getText().toString();
-            if (email.isEmpty() || pass.isEmpty()) {
-                Toast.makeText(this, "Popolnete gi polinjata", Toast.LENGTH_SHORT).show();
+            if (!Validators.isValidEmail(email)) {
+                binding.etEmail.setError("Vnesete validen email");
+            } else if (pass.isEmpty()) {
+                binding.etPassword.setError("Vnesete lozinka");
             } else if (db.checkUser(email, pass)) {
                 prefs.edit().putString("email", email).apply();
                 startActivity(new Intent(this, MainActivity.class));

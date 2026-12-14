@@ -12,9 +12,10 @@
         android:padding="12dp">
 
         <ImageView
-            android:layout_width="64dp"
-            android:layout_height="64dp"
-            android:src="@android:drawable/ic_menu_gallery"
+            android:id="@+id/ivPhoto"
+            android:layout_width="72dp"
+            android:layout_height="72dp"
+            android:scaleType="centerCrop"
             android:contentDescription="Slika"/>
 
         <LinearLayout

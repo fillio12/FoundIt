@@ -7,13 +7,15 @@ import android.database.sqlite.SQLiteDatabase;
 import android.database.sqlite.SQLiteOpenHelper;
 
 import com.example.foundit.model.Item;
+import com.example.foundit.util.PasswordUtil;
+import com.example.foundit.util.Validators;
 
 import java.util.ArrayList;
 import java.util.List;
 
 public class DatabaseHelper extends SQLiteOpenHelper {
     private static final String DB_NAME = "foundit.db";
-    private static final int DB_VERSION = 2;
+    private static final int DB_VERSION = 7;
 
     public DatabaseHelper(Context context) {
         super(context, DB_NAME, null, DB_VERSION);
@@ -22,27 +24,28 @@ public class DatabaseHelper extends SQLiteOpenHelper {
     @Override
     public void onCreate(SQLiteDatabase db) {
         db.execSQL("CREATE TABLE users (id INTEGER PRIMARY KEY AUTOINCREMENT, " +
-                "name TEXT, email TEXT UNIQUE, password TEXT)");
+                "name TEXT NOT NULL, email TEXT NOT NULL UNIQUE, phone TEXT NOT NULL, " +
+                "password_hash TEXT NOT NULL, salt TEXT NOT NULL)");
         db.execSQL("CREATE TABLE items (id INTEGER PRIMARY KEY AUTOINCREMENT, " +
                 "name TEXT, description TEXT, category TEXT, date TEXT, location TEXT, " +
-                "latitude REAL, longitude REAL, type TEXT, photo TEXT)");
-        seed(db, "Crn ranec", "Crn ranec so malo crveno logo", "Torbi", "2026-11-20", "FEIT Campus", "FOUND");
-        seed(db, "Ray-Ban ocila", "Crni sonchevi ocila", "Aksesoari", "2026-11-19", "Gradski park", "LOST");
-        seed(db, "Shishe za voda", "Sino metalno shishe", "Drugo", "2026-11-18", "FEIT Campus", "FOUND");
+                "latitude REAL, longitude REAL, photo TEXT, owner_email TEXT, " +
+                "contact TEXT, status TEXT NOT NULL DEFAULT 'ACTIVE')");
     }
 
     private void seed(SQLiteDatabase db, String name, String desc, String cat,
-                      String date, String loc, String type) {
+                      String date, String loc, String status) {
         ContentValues cv = new ContentValues();
         cv.put("name", name);
         cv.put("description", desc);
         cv.put("category", cat);
         cv.put("date", date);
         cv.put("location", loc);
-        cv.put("type", type);
         cv.put("latitude", 0);
         cv.put("longitude", 0);
         cv.put("photo", "");
+        cv.put("owner_email", "");
+        cv.put("contact", "");
+        cv.put("status", status);
         db.insert("items", null, cv);
     }
 
@@ -53,29 +56,99 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         onCreate(db);
     }
 
-    public boolean registerUser(String name, String email, String password) {
+    public boolean emailExists(String email) {
+        Cursor c = getReadableDatabase().rawQuery(
+                "SELECT id FROM users WHERE email=?", new String[]{Validators.normalizeEmail(email)});
+        boolean exists = c.moveToFirst();
+        c.close();
+        return exists;
+    }
+
+    public boolean registerUser(String name, String email, String phone, String password) {
+        String salt = PasswordUtil.newSalt();
         ContentValues cv = new ContentValues();
         cv.put("name", name);
-        cv.put("email", email);
-        cv.put("password", password);
+        cv.put("email", Validators.normalizeEmail(email));
+        cv.put("phone", Validators.normalizePhone(phone));
+        cv.put("password_hash", PasswordUtil.hash(password, salt));
+        cv.put("salt", salt);
         return getWritableDatabase().insert("users", null, cv) != -1;
     }
 
     public boolean checkUser(String email, String password) {
         Cursor c = getReadableDatabase().rawQuery(
-                "SELECT id FROM users WHERE email=? AND password=?", new String[]{email, password});
-        boolean ok = c.moveToFirst();
+                "SELECT password_hash, salt FROM users WHERE email=?",
+                new String[]{Validators.normalizeEmail(email)});
+        boolean ok = false;
+        if (c.moveToFirst()) {
+            ok = PasswordUtil.verify(password, c.getString(1), c.getString(0));
+        }
         c.close();
         return ok;
     }
 
+    public String getUserName(String email) {
+        return getUserField("name", email);
+    }
 
-    public List<Item> getItems(String type) {
+    public String getUserPhone(String email) {
+        return getUserField("phone", email);
+    }
+
+    private String getUserField(String column, String email) {
+        Cursor c = getReadableDatabase().rawQuery(
+                "SELECT " + column + " FROM users WHERE email=?",
+                new String[]{Validators.normalizeEmail(email)});
+        String value = c.moveToFirst() ? c.getString(0) : "";
+        c.close();
+        return value == null ? "" : value;
+    }
+
+    public List<Item> getItems(String status) {
+        return searchItems(status, "", "", "", "", "");
+    }
+
+    private boolean has(String s) {
+        return s != null && !s.trim().isEmpty();
+    }
+
+    public List<Item> searchItems(String status, String query, String category,
+                                  String location, String dateFrom, String dateTo) {
+        StringBuilder sql = new StringBuilder("SELECT * FROM items WHERE 1=1");
+        List<String> args = new ArrayList<>();
+
+        if (status != null) {
+            sql.append(" AND status=?");
+            args.add(status);
+        }
+        if (has(query)) {
+            sql.append(" AND (name LIKE ? OR description LIKE ? OR location LIKE ?)");
+            String q = "%" + query.trim() + "%";
+            args.add(q);
+            args.add(q);
+            args.add(q);
+        }
+        if (has(category)) {
+            sql.append(" AND category=?");
+            args.add(category);
+        }
+        if (has(location)) {
+            sql.append(" AND location LIKE ?");
+            args.add("%" + location.trim() + "%");
+        }
+        if (has(dateFrom)) {
+            sql.append(" AND date>=?");
+            args.add(dateFrom.trim());
+        }
+        if (has(dateTo)) {
+            sql.append(" AND date<=?");
+            args.add(dateTo.trim());
+        }
+
+        sql.append(" ORDER BY (status='RETURNED'), id DESC");
+
         List<Item> list = new ArrayList<>();
-        SQLiteDatabase db = getReadableDatabase();
-        Cursor c = (type == null)
-                ? db.rawQuery("SELECT * FROM items ORDER BY id DESC", null)
-                : db.rawQuery("SELECT * FROM items WHERE type=? ORDER BY id DESC", new String[]{type});
+        Cursor c = getReadableDatabase().rawQuery(sql.toString(), args.toArray(new String[0]));
         while (c.moveToNext()) list.add(fromCursor(c));
         c.close();
         return list;
@@ -99,9 +172,13 @@ public class DatabaseHelper extends SQLiteOpenHelper {
                 c.getString(c.getColumnIndexOrThrow("location")),
                 c.getDouble(c.getColumnIndexOrThrow("latitude")),
                 c.getDouble(c.getColumnIndexOrThrow("longitude")),
-                c.getString(c.getColumnIndexOrThrow("type")),
-                c.getString(c.getColumnIndexOrThrow("photo")));
+                c.getString(c.getColumnIndexOrThrow("photo")),
+                c.getString(c.getColumnIndexOrThrow("owner_email")),
+                c.getString(c.getColumnIndexOrThrow("contact")),
+                c.getString(c.getColumnIndexOrThrow("status"))
+        );
     }
+
     private ContentValues toValues(Item i) {
         ContentValues cv = new ContentValues();
         cv.put("name", i.getName());
@@ -111,22 +188,38 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         cv.put("location", i.getLocation());
         cv.put("latitude", i.getLatitude());
         cv.put("longitude", i.getLongitude());
-        cv.put("type", i.getType());
         cv.put("photo", i.getPhoto());
+        cv.put("owner_email", Validators.normalizeEmail(i.getOwnerEmail()));
+        cv.put("contact", i.getContact());
+        cv.put("status", i.getStatus());
         return cv;
     }
 
     public long insertItem(Item item) {
+        if (item.getOwnerEmail().isEmpty()) return -1;
         return getWritableDatabase().insert("items", null, toValues(item));
     }
 
-    public boolean updateItem(Item item) {
+    public boolean updateItem(Item item, String currentEmail) {
+        if (currentEmail == null || currentEmail.isEmpty()) return false;
         return getWritableDatabase().update("items", toValues(item),
-                "id=?", new String[]{String.valueOf(item.getId())}) > 0;
+                "id=? AND owner_email=?",
+                new String[]{String.valueOf(item.getId()), Validators.normalizeEmail(currentEmail)}) > 0;
     }
 
-    public boolean deleteItem(int id) {
+    public boolean setStatus(int id, String currentEmail, String status) {
+        if (currentEmail == null || currentEmail.isEmpty()) return false;
+        ContentValues cv = new ContentValues();
+        cv.put("status", status);
+        return getWritableDatabase().update("items", cv,
+                "id=? AND owner_email=?",
+                new String[]{String.valueOf(id), Validators.normalizeEmail(currentEmail)}) > 0;
+    }
+
+    public boolean deleteItem(int id, String currentEmail) {
+        if (currentEmail == null || currentEmail.isEmpty()) return false;
         return getWritableDatabase().delete("items",
-                "id=?", new String[]{String.valueOf(id)}) > 0;
+                "id=? AND owner_email=?",
+                new String[]{String.valueOf(id), Validators.normalizeEmail(currentEmail)}) > 0;
     }
 }

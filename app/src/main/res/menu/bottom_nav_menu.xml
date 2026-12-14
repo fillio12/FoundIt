@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <menu xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:id="@+id/nav_home" android:title="Home"
+    <item android:id="@+id/nav_home" android:title="Site"
         android:icon="@android:drawable/ic_menu_info_details"/>
-    <item android:id="@+id/nav_lost" android:title="Lost"
+    <item android:id="@+id/nav_lost" android:title="Izgubeni"
         android:icon="@android:drawable/ic_menu_help"/>
-    <item android:id="@+id/nav_found" android:title="Found"
+    <item android:id="@+id/nav_found" android:title="Pronajdeni"
         android:icon="@android:drawable/ic_menu_agenda"/>
-    <item android:id="@+id/nav_map" android:title="Map"
+    <item android:id="@+id/nav_map" android:title="Mapa"
         android:icon="@android:drawable/ic_menu_mapmode"/>
 </menu>

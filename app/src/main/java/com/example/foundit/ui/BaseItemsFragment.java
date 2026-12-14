@@ -14,11 +14,12 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import com.example.foundit.adapter.ItemAdapter;
 import com.example.foundit.database.DatabaseHelper;
 import com.example.foundit.databinding.FragmentItemsBinding;
+import com.example.foundit.model.FilterState;
 
 import java.util.ArrayList;
 
 public abstract class BaseItemsFragment extends Fragment {
-    protected abstract String getItemType();
+    protected abstract String getStatusFilter();
 
     private FragmentItemsBinding binding;
     private DatabaseHelper db;
@@ -48,7 +49,15 @@ public abstract class BaseItemsFragment extends Fragment {
     @Override
     public void onResume() {
         super.onResume();
-        adapter.setItems(db.getItems(getItemType()));
+        refresh();
+    }
+
+
+    public void refresh() {
+        if (adapter == null || db == null) return;
+        adapter.setItems(db.searchItems(getStatusFilter(),
+                FilterState.query, FilterState.category,
+                FilterState.location, FilterState.dateFrom, FilterState.dateTo));
     }
 
     @Override

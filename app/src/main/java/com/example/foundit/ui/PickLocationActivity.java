@@ -41,7 +41,7 @@ public class PickLocationActivity extends AppCompatActivity {
         binding.pickMap.setTileSource(TileSourceFactory.OpenTopo);
         binding.pickMap.setMultiTouchControls(true);
 
-        // pochetna tochka: veke izbrana (pri izmena) ili Skopje
+
         double lat = getIntent().getDoubleExtra("lat", 0);
         double lng = getIntent().getDoubleExtra("lng", 0);
         if (lat != 0 || lng != 0) {
@@ -54,7 +54,6 @@ public class PickLocationActivity extends AppCompatActivity {
             binding.pickMap.getController().setCenter(new GeoPoint(41.9981, 21.4254));
         }
 
-        // klik ili dolg klik na mapata = postavi marker
         MapEventsReceiver receiver = new MapEventsReceiver() {
             @Override
             public boolean singleTapConfirmedHelper(GeoPoint p) {
